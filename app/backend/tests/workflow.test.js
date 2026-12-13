@@ -1,7 +1,9 @@
 const assert = require('assert');
+const fs = require('fs');
 const http = require('http');
 const app = require('../server');
 const db = require('../config/db');
+const { DB_ERROR_LOG_FILE } = require('../config/logger');
 
 class TestClient {
   constructor(baseUrl) {
@@ -211,6 +213,54 @@ async function runTests() {
     assert.strictEqual(audit.status, 200);
     assert.ok(audit.data.tickets.length > 0 && audit.data.hangar.length > 0 && audit.data.ammunition.length > 0);
     console.log('  [PASS] SYS_GENERAL full monitoring & audit console verified');
+
+    // 8. Winston MySQL 1062 & 1451 error capture + SYS_GENERAL visibility & RBAC
+    const dupStock = await registrar.request('POST', '/api/inventory/stocks', {
+      depotId: 3,
+      itemId: 39,
+      lotNumber: 'LOT-TEST-2026Z',
+      receivedQuantity: 10,
+      receivedDate: '2026-12-10',
+      expiryDate: '2029-01-01'
+    });
+    assert.strictEqual(dupStock.status, 409, `Expected 409 for MySQL 1062 duplicate lot, got ${dupStock.status}`);
+
+    const fkUpdate = await general.request('PATCH', '/api/command/personnel/6', {
+      unitId: 3
+    });
+    assert.strictEqual(fkUpdate.status, 409, `Expected 409 for MySQL 1451 FK constraint, got ${fkUpdate.status}`);
+
+    const cmdLogsForbidden = await commander.request('GET', '/api/monitoring/db-errors');
+    assert.strictEqual(cmdLogsForbidden.status, 403, 'Non-SYS_GENERAL must not read Winston DB error logs');
+
+    const logs1062 = await general.request('GET', '/api/monitoring/db-errors?errno=1062');
+    assert.strictEqual(logs1062.status, 200);
+    const entry1062 = logs1062.data.logs.find(
+      (e) => Number(e.errno) === 1062 && e.constraint === 'uq_stock_depot_item_lot'
+    );
+    assert.ok(entry1062, 'Expected MySQL 1062 entry in Winston logs');
+    assert.strictEqual(entry1062.actor.role, 'REGISTRAR');
+    assert.strictEqual(entry1062.request.method, 'POST');
+    assert.strictEqual(entry1062.request.path, '/api/inventory/stocks');
+    assert.ok(entry1062.stack && entry1062.stack.length > 0, 'Expected stack trace in 1062 Winston log');
+
+    const logs1451 = await general.request('GET', '/api/monitoring/db-errors?errno=1451');
+    assert.strictEqual(logs1451.status, 200);
+    const entry1451 = logs1451.data.logs.find(
+      (e) => (Number(e.errno) === 1451 || Number(e.errno) === 1217) && e.category === 'REFERENTIAL_INTEGRITY'
+    );
+    assert.ok(entry1451, 'Expected MySQL 1451/1217 entry in Winston logs');
+    assert.strictEqual(entry1451.actor.role, 'SYS_GENERAL');
+    assert.strictEqual(entry1451.request.method, 'PATCH');
+    assert.strictEqual(entry1451.request.path, '/api/command/personnel/6');
+    assert.ok(entry1451.stack && entry1451.stack.length > 0, 'Expected stack trace in 1451/1217 Winston log');
+
+    const auditWithLogs = await general.request('GET', '/api/monitoring/audit');
+    assert.strictEqual(auditWithLogs.status, 200);
+    assert.ok(auditWithLogs.data.dbErrorStats.count1062 >= 1, 'Audit response must include 1062 stats');
+    assert.ok(auditWithLogs.data.dbErrorStats.count1451 >= 1, 'Audit response must include 1451 stats');
+    assert.ok(fs.existsSync(DB_ERROR_LOG_FILE), 'Winston db-errors.log file must exist on disk');
+    console.log('  [PASS] Winston 1062/1451 capture, JSON log file, and SYS_GENERAL visibility verified');
 
     console.log('\n[ALL TESTS PASSED]');
   } finally {

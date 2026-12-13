@@ -20,8 +20,7 @@ router.get('/depots', requireAuth, async (req, res) => {
     );
     return res.json({ depots });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -47,8 +46,7 @@ router.get('/items', requireAuth, async (req, res) => {
     const items = await db.query(sql, category ? [category] : []);
     return res.json({ items });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -88,8 +86,7 @@ router.get('/stocks', requireAuth, async (req, res) => {
 
     return res.json({ lots, depotSummary, hangarSummary });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -128,8 +125,7 @@ router.get('/items/:id', requireAuth, async (req, res) => {
     }
     return res.json({ item: items[0], lots });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -187,8 +183,7 @@ router.post('/items', requireAuth, requireRole('REGISTRAR'), async (req, res) =>
     );
     return res.status(201).json({ itemId: result.insertId, modelCode: cleanCode });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -218,8 +213,7 @@ router.post('/stocks', requireAuth, requireRole('REGISTRAR'), async (req, res) =
 
     return res.status(201).json({ stockId: result.insertId });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -241,8 +235,7 @@ router.patch('/stocks/:id/quarantine', requireAuth, requireRole('REGISTRAR'), as
     }
     return res.json({ ok: true, stockId, isQuarantined });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 

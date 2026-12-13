@@ -47,8 +47,7 @@ router.get('/', requireAuth, async (req, res) => {
       }))
     });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -84,8 +83,7 @@ router.get('/queue', requireAuth, requireRole('DISPATCHER', 'SYS_GENERAL'), asyn
 
     return res.json({ assignedOrders, unassignedAllocations });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -147,8 +145,7 @@ router.post('/', requireAuth, requireRole('DISPATCHER'), async (req, res) => {
     return res.status(201).json({ dispatchNumber, ...result });
   } catch (err) {
     if (err.httpStatus) return res.status(err.httpStatus).json({ error: err.message });
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -176,8 +173,7 @@ router.post('/:id/dispatch', requireAuth, requireRole('DISPATCHER'), async (req,
     return res.json({ ok: true, status: 'DISPATCHED' });
   } catch (err) {
     if (err.httpStatus) return res.status(err.httpStatus).json({ error: err.message });
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -202,8 +198,7 @@ router.post('/:id/transit', requireAuth, requireRole('DISPATCHER'), async (req, 
     return res.json({ ok: true, status: 'IN_TRANSIT' });
   } catch (err) {
     if (err.httpStatus) return res.status(err.httpStatus).json({ error: err.message });
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -254,8 +249,7 @@ router.post('/:id/deliver', requireAuth, requireRole('COMMANDER', 'DISPATCHER'),
     return res.json({ ok: true, status: 'DELIVERED' });
   } catch (err) {
     if (err.httpStatus) return res.status(err.httpStatus).json({ error: err.message });
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -286,8 +280,7 @@ router.post('/:id/cancel', requireAuth, requireRole('DISPATCHER'), async (req, r
     return res.json({ ok: true, status: 'CANCELLED' });
   } catch (err) {
     if (err.httpStatus) return res.status(err.httpStatus).json({ error: err.message });
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 

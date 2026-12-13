@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../config/db');
+const { readDbErrorLogs } = require('../config/logger');
 const { requireAuth, requireRole } = require('../middleware/auth');
 
 // GET /api/monitoring/overview — Role-aware dashboard KPIs, Hangar, Ammunition & Tickets snapshot
@@ -74,12 +75,11 @@ router.get('/overview', requireAuth, async (req, res) => {
       hangarAssets
     });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
-// GET /api/monitoring/audit — SYS_GENERAL central monitoring: all tickets, ammunition, hangar & audit log
+// GET /api/monitoring/audit — SYS_GENERAL central monitoring: all tickets, ammunition, hangar, audit log & Winston DB error logs
 router.get('/audit', requireAuth, requireRole('SYS_GENERAL'), async (req, res) => {
   try {
     const [tickets, hangar, ammunition, dispatches, auditLog, trace] = await Promise.all([
@@ -118,10 +118,32 @@ router.get('/audit', requireAuth, requireRole('SYS_GENERAL'), async (req, res) =
       )
     ]);
 
-    return res.json({ tickets, hangar, ammunition, dispatches, auditLog, trace });
+    const winstonDbErrors = readDbErrorLogs({ errno: 'ALL', limit: 100 });
+
+    return res.json({
+      tickets,
+      hangar,
+      ammunition,
+      dispatches,
+      auditLog,
+      trace,
+      dbErrorLogs: winstonDbErrors.logs,
+      dbErrorStats: winstonDbErrors.stats
+    });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
+  }
+});
+
+// GET /api/monitoring/db-errors — SYS_GENERAL live Winston DB error log feed (1062 / 1451)
+router.get('/db-errors', requireAuth, requireRole('SYS_GENERAL'), (req, res) => {
+  try {
+    const errno = typeof req.query.errno === 'string' ? req.query.errno : 'ALL';
+    const limit = req.query.limit;
+    const result = readDbErrorLogs({ errno, limit });
+    return res.json(result);
+  } catch (err) {
+    return db.handleDbError(err, req, res);
   }
 });
 

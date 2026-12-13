@@ -11,6 +11,7 @@ app/frontend/node_modules/
 
 # Build Outputs & Logs
 app/frontend/dist/
+app/backend/logs/
 *.log
 npm-debug.log*
 .DS_Store

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { apiRequest } from '../api/client';
 import { useI18n } from '../i18n/I18nContext';
-import { AlertBanner, Badge, CategoryBadge, PriorityBadge, StatusBadge } from '../components/UI';
+import { AlertBanner, Badge, CategoryBadge, Modal, PriorityBadge, StatusBadge } from '../components/UI';
 import AssetInspectModal from '../components/AssetInspectModal';
 
 export default function MonitoringPage() {
@@ -10,12 +10,39 @@ export default function MonitoringPage() {
   const [data, setData] = useState(null);
   const [inspectItemId, setInspectItemId] = useState(null);
   const [alert, setAlert] = useState(null);
+  const [logFilter, setLogFilter] = useState('ALL');
+  const [dbErrorLogs, setDbErrorLogs] = useState([]);
+  const [dbErrorStats, setDbErrorStats] = useState({ total: 0, count1062: 0, count1451: 0, countOther: 0 });
+  const [refreshingLogs, setRefreshingLogs] = useState(false);
+  const [selectedLog, setSelectedLog] = useState(null);
 
   useEffect(() => {
     apiRequest('/monitoring/audit')
-      .then(setData)
+      .then((res) => {
+        setData(res);
+        setDbErrorLogs(res.dbErrorLogs || []);
+        setDbErrorStats(res.dbErrorStats || { total: 0, count1062: 0, count1451: 0, countOther: 0 });
+      })
       .catch((err) => setAlert({ type: 'error', message: err.message }));
   }, []);
+
+  async function refreshDbLogs(nextFilter = logFilter) {
+    setRefreshingLogs(true);
+    try {
+      const res = await apiRequest(`/monitoring/db-errors?errno=${encodeURIComponent(nextFilter)}&limit=100`);
+      setDbErrorLogs(res.logs || []);
+      setDbErrorStats(res.stats || { total: 0, count1062: 0, count1451: 0, countOther: 0 });
+    } catch (err) {
+      setAlert({ type: 'error', message: err.message });
+    } finally {
+      setRefreshingLogs(false);
+    }
+  }
+
+  function handleFilterChange(nextFilter) {
+    setLogFilter(nextFilter);
+    refreshDbLogs(nextFilter);
+  }
 
   if (!data) {
     return (
@@ -42,6 +69,16 @@ export default function MonitoringPage() {
         </button>
         <button type="button" className={`tab-btn ${tab === 'TRACE' ? 'active' : ''}`} onClick={() => setTab('TRACE')}>
           {t('mon.tab.trace', { count: data.auditLog.length })}
+        </button>
+        <button
+          type="button"
+          className={`tab-btn ${tab === 'WINSTON_LOGS' ? 'active' : ''}`}
+          onClick={() => {
+            setTab('WINSTON_LOGS');
+            refreshDbLogs(logFilter);
+          }}
+        >
+          {t('mon.tab.winstonLogs', { count: dbErrorStats.total })}
         </button>
       </div>
 
@@ -238,6 +275,167 @@ export default function MonitoringPage() {
           </div>
         </div>
       )}
+
+      {tab === 'WINSTON_LOGS' && (
+        <div className="card">
+          <div className="card-header">
+            <div className="log-toolbar">
+              <h3>{t('mon.winstonTitle')}</h3>
+              <div className="log-filters">
+                <button
+                  type="button"
+                  className={`tab-btn ${logFilter === 'ALL' ? 'active' : ''}`}
+                  onClick={() => handleFilterChange('ALL')}
+                >
+                  {t('mon.winstonFilter.all', { count: dbErrorStats.total })}
+                </button>
+                <button
+                  type="button"
+                  className={`tab-btn ${logFilter === '1062' ? 'active' : ''}`}
+                  onClick={() => handleFilterChange('1062')}
+                >
+                  {t('mon.winstonFilter.1062', { count: dbErrorStats.count1062 })}
+                </button>
+                <button
+                  type="button"
+                  className={`tab-btn ${logFilter === '1451' ? 'active' : ''}`}
+                  onClick={() => handleFilterChange('1451')}
+                >
+                  {t('mon.winstonFilter.1451', { count: dbErrorStats.count1451 })}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-info"
+                  disabled={refreshingLogs}
+                  onClick={() => refreshDbLogs(logFilter)}
+                >
+                  {refreshingLogs ? t('mon.winstonRefreshing') : t('mon.winstonRefresh')}
+                </button>
+              </div>
+            </div>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{t('mon.col.time')}</th>
+                  <th>{t('mon.winstonCol.errno')}</th>
+                  <th>{t('mon.winstonCol.constraint')}</th>
+                  <th>{t('mon.winstonCol.request')}</th>
+                  <th>{t('mon.col.actor')}</th>
+                  <th>{t('mon.winstonCol.message')}</th>
+                  <th>{t('common.actions')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dbErrorLogs.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="muted">{t('mon.winstonEmpty')}</td>
+                  </tr>
+                ) : (
+                  dbErrorLogs.map((entry) => (
+                    <tr key={entry.id}>
+                      <td className="muted">
+                        {entry.timestamp ? new Date(entry.timestamp).toLocaleString() : '-'}
+                      </td>
+                      <td>
+                        <Badge tone={Number(entry.errno) === 1451 || Number(entry.errno) === 1217 ? 'danger' : Number(entry.errno) === 1062 ? 'warn' : 'danger'}>
+                          {entry.errno || 'ERR'} · {entry.code || entry.category}
+                        </Badge>
+                      </td>
+                      <td>
+                        {entry.constraint ? <code>{entry.constraint}</code> : <span className="muted">—</span>}
+                      </td>
+                      <td>
+                        {entry.request ? (
+                          <code>{entry.request.method} {entry.request.path}</code>
+                        ) : (
+                          <span className="muted">—</span>
+                        )}
+                      </td>
+                      <td>
+                        {entry.actor ? (
+                          <div>
+                            <strong>{entry.actor.rankCode} {entry.actor.fullName}</strong>
+                            <div className="muted">
+                              {entry.actor.role} · {entry.actor.unitCode} · {entry.actor.serviceNumberMasked}
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="muted">—</span>
+                        )}
+                      </td>
+                      <td>{entry.userMessage}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-info"
+                          onClick={() => setSelectedLog(entry)}
+                        >
+                          {t('common.detail')}
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      <Modal
+        open={Boolean(selectedLog)}
+        title={selectedLog ? t('mon.winstonModalTitle', { errno: selectedLog.errno || 'DB' }) : ''}
+        onClose={() => setSelectedLog(null)}
+      >
+        {selectedLog && (
+          <div>
+            <div className="mil-fields-grid">
+              <div className="mil-field">
+                <span>{t('mon.winstonCol.errno')}</span>
+                <strong>{selectedLog.errno || 'N/A'} ({selectedLog.code || '-'}) · SQLSTATE {selectedLog.sqlState || '-'}</strong>
+              </div>
+              <div className="mil-field">
+                <span>{t('mon.winstonCol.constraint')}</span>
+                <strong>{selectedLog.constraint || '—'}</strong>
+              </div>
+              <div className="mil-field">
+                <span>{t('mon.winstonCol.request')}</span>
+                <strong>{selectedLog.request ? `${selectedLog.request.method} ${selectedLog.request.path} (${selectedLog.request.ip || '-'})` : '—'}</strong>
+              </div>
+              <div className="mil-field">
+                <span>{t('mon.col.actor')}</span>
+                <strong>
+                  {selectedLog.actor
+                    ? `${selectedLog.actor.rankCode} ${selectedLog.actor.fullName} (${selectedLog.actor.role} · ${selectedLog.actor.serviceNumberMasked})`
+                    : '—'}
+                </strong>
+              </div>
+            </div>
+
+            {selectedLog.sqlMessage && (
+              <div className="log-detail-section">
+                <div className="log-detail-label">{t('mon.winstonSqlMessage')}</div>
+                <pre className="log-pre">{selectedLog.sqlMessage}</pre>
+              </div>
+            )}
+
+            {selectedLog.stack && (
+              <div className="log-detail-section">
+                <div className="log-detail-label">{t('mon.winstonStack')}</div>
+                <pre className="log-pre">{selectedLog.stack}</pre>
+              </div>
+            )}
+
+            <div className="log-detail-section">
+              <div className="log-detail-label">{t('mon.winstonJson')}</div>
+              <pre className="log-pre">{JSON.stringify(selectedLog, null, 2)}</pre>
+            </div>
+          </div>
+        )}
+      </Modal>
+
       <AssetInspectModal itemId={inspectItemId} onClose={() => setInspectItemId(null)} />
     </div>
   );

@@ -57,8 +57,7 @@ router.get('/', requireAuth, async (req, res) => {
 
     return res.json({ soldiers, total: soldiers.length });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -107,8 +106,7 @@ router.post('/', requireAuth, requireRole('REGISTRAR'), async (req, res) => {
     );
     return res.status(201).json({ soldierId: result.insertId });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -137,8 +135,7 @@ router.patch('/:id', requireAuth, requireRole('REGISTRAR'), async (req, res) => 
 
     return res.json({ ok: true });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 

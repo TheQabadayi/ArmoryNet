@@ -14,6 +14,8 @@ const {
   SESSION_COOKIE_NAME
 } = require('./config/security');
 const authStore = require('./models/authStore');
+const { logger } = require('./config/logger');
+const db = require('./config/db');
 
 const authRoutes = require('./routes/auth');
 const inventoryRoutes = require('./routes/inventory');
@@ -99,7 +101,15 @@ if (fs.existsSync(frontendDist)) {
 }
 
 app.use((err, req, res, next) => {
-  console.error('[SERVER ERROR]', err.message);
+  if (err && (err.errno === 1062 || err.errno === 1451 || err.errno === 1217 || err.sqlState)) {
+    return db.handleDbError(err, req, res);
+  }
+  logger.error('Unhandled Express server error', {
+    message: err && err.message ? err.message : 'Unknown error',
+    method: req ? req.method : null,
+    path: req ? String(`${req.baseUrl || ''}${req.path || ''}`).split('?')[0] : null,
+    stack: err && err.stack ? err.stack : null
+  });
   res.status(500).json({ error: 'Sunucu içi hata oluştu.' });
 });
 

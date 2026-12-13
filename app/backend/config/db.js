@@ -1,5 +1,6 @@
 const fs = require('fs');
 const mysql = require('mysql2/promise');
+const { logDbError } = require('./logger');
 
 function buildSslConfig() {
   const caPath = process.env.DB_SSL_CA || '/var/lib/mysql/ca.pem';
@@ -83,31 +84,45 @@ async function withTransaction(actorId, callback) {
   }
 }
 
-function mapDbError(err) {
+function mapDbError(err, req = null) {
   if (!err) return { status: 500, message: 'Beklenmeyen sunucu hatası.' };
 
   if (err.errno === 1062) {
     const msg = err.sqlMessage || '';
+    let result;
     if (msg.includes('uq_ti_ticket_item')) {
-      return { status: 409, message: 'Aynı envanter kalemi bir talebe birden fazla kez eklenemez.' };
+      result = { status: 409, message: 'Aynı envanter kalemi bir talebe birden fazla kez eklenemez.' };
+    } else if (msg.includes('uq_units_commander')) {
+      result = { status: 409, message: 'Bu personel halihazırda başka bir birliğin komutanı olarak atanmış.' };
+    } else if (msg.includes('uq_stock_depot_item_lot')) {
+      result = { status: 409, message: 'Bu tesiste aynı ürün ve lot numarası ile kayıt zaten mevcut.' };
+    } else if (msg.includes('uq_pers_service_no') || msg.includes('uq_soldier_service_no')) {
+      result = { status: 409, message: 'Bu sicil numarası ile kayıtlı bir personel/asker zaten mevcut.' };
+    } else if (msg.includes('uq_items_nsn')) {
+      result = { status: 409, message: 'Bu NSN numarası ile katalog kaydı zaten mevcut.' };
+    } else if (msg.includes('uq_items_model_code')) {
+      result = { status: 409, message: 'Bu model kodu ile katalog kaydı zaten mevcut.' };
+    } else {
+      result = { status: 409, message: 'Yinelenen kayıt: Bu benzersiz değer sistemde zaten mevcut.' };
     }
-    if (msg.includes('uq_units_commander')) {
-      return { status: 409, message: 'Bu personel halihazırda başka bir birliğin komutanı olarak atanmış.' };
-    }
-    if (msg.includes('uq_stock_depot_item_lot')) {
-      return { status: 409, message: 'Bu tesiste aynı ürün ve lot numarası ile kayıt zaten mevcut.' };
-    }
-    if (msg.includes('uq_pers_service_no') || msg.includes('uq_soldier_service_no')) {
-      return { status: 409, message: 'Bu sicil numarası ile kayıtlı bir personel/asker zaten mevcut.' };
-    }
-    if (msg.includes('uq_items_nsn')) {
-      return { status: 409, message: 'Bu NSN numarası ile katalog kaydı zaten mevcut.' };
-    }
-    return { status: 409, message: 'Yinelenen kayıt: Bu benzersiz değer sistemde zaten mevcut.' };
+    logDbError({ err, req, mappedStatus: result.status, mappedMessage: result.message });
+    return result;
   }
 
-  if (err.errno === 1451) {
-    return { status: 409, message: 'Bağlı kayıtlar bulunduğu için silme yapılamaz; pasifleştirme veya iptal kullanın.' };
+  if (err.errno === 1451 || err.errno === 1217) {
+    const msg = err.sqlMessage || '';
+    const reqPath = req ? `${req.baseUrl || ''}${req.path || ''}` : '';
+    const result = msg.includes('fk_units_commander') || reqPath.startsWith('/api/command/personnel')
+      ? {
+          status: 409,
+          message: 'Bu personel bir birliğin aktif komutanı olarak atandığı için birliği değiştirilemez veya kaydı silinemez. Önce birlik komutanlığını devredin.'
+        }
+      : {
+          status: 409,
+          message: 'Bağlı kayıtlar bulunduğu için bu kayıt silinemez veya referanslanan alanı güncellenemez; pasifleştirme veya iptal kullanın.'
+        };
+    logDbError({ err, req, mappedStatus: result.status, mappedMessage: result.message });
+    return result;
   }
 
   if (err.errno === 1452) {
@@ -140,8 +155,14 @@ function mapDbError(err) {
     return { status, message: text };
   }
 
-  console.error('[DB ERROR]', err.errno || err.code, err.message);
-  return { status: 500, message: 'Veritabanı işlemi tamamlanamadı. Lütfen girdilerinizi kontrol edin.' };
+  const fallback = { status: 500, message: 'Veritabanı işlemi tamamlanamadı. Lütfen girdilerinizi kontrol edin.' };
+  logDbError({ err, req, mappedStatus: fallback.status, mappedMessage: fallback.message });
+  return fallback;
+}
+
+function handleDbError(err, req, res) {
+  const mapped = mapDbError(err, req);
+  return res.status(mapped.status).json({ error: mapped.message });
 }
 
 module.exports = {
@@ -149,5 +170,6 @@ module.exports = {
   query,
   withActor,
   withTransaction,
-  mapDbError
+  mapDbError,
+  handleDbError
 };

@@ -24,8 +24,7 @@ router.get('/units', requireAuth, async (req, res) => {
     );
     return res.json({ units });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -43,8 +42,7 @@ router.get('/dispatchers', requireAuth, async (req, res) => {
     );
     return res.json({ dispatchers });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -70,8 +68,7 @@ router.get('/personnel', requireAuth, async (req, res) => {
 
     return res.json({ personnel });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -132,8 +129,7 @@ router.post('/commanders', requireAuth, requireRole('SYS_GENERAL'), async (req, 
 
     return res.status(201).json({ personnelId, serviceNumber, role });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -169,8 +165,7 @@ router.patch('/personnel/:id', requireAuth, requireRole('SYS_GENERAL'), async (r
 
     return res.json({ ok: true });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -201,8 +196,7 @@ router.patch('/units/:id/commander', requireAuth, requireRole('SYS_GENERAL'), as
     return res.json({ ok: true });
   } catch (err) {
     if (err.httpStatus) return res.status(err.httpStatus).json({ error: err.message });
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 

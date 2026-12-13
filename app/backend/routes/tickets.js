@@ -36,8 +36,7 @@ router.get('/', requireAuth, async (req, res) => {
 
     return res.json({ tickets });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -103,8 +102,7 @@ router.get('/:id', requireAuth, async (req, res) => {
 
     return res.json({ ticket, items, allocations, dispatches, candidateLots });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -158,8 +156,7 @@ router.post('/', requireAuth, requireRole('COMMANDER'), async (req, res) => {
 
     return res.status(201).json({ ticketId, ticketNumber, status: submitNow ? 'PENDING' : 'DRAFT' });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -231,8 +228,7 @@ router.patch('/:id', requireAuth, requireRole('COMMANDER'), async (req, res) => 
     return res.json({ ok: true });
   } catch (err) {
     if (err.httpStatus) return res.status(err.httpStatus).json({ error: err.message });
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -268,8 +264,7 @@ router.post('/:id/submit', requireAuth, requireRole('COMMANDER'), async (req, re
     return res.json({ ok: true, status: 'PENDING' });
   } catch (err) {
     if (err.httpStatus) return res.status(err.httpStatus).json({ error: err.message });
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -407,8 +402,7 @@ router.post('/:id/approve', requireAuth, requireRole('SYS_GENERAL'), async (req,
     return res.json({ ok: true, status: 'APPROVED', assignedDispatcherId: dispatcherId });
   } catch (err) {
     if (err.httpStatus) return res.status(err.httpStatus).json({ error: err.message });
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -442,8 +436,7 @@ router.post('/:id/reject', requireAuth, requireRole('SYS_GENERAL'), async (req, 
     return res.json({ ok: true, status: 'REJECTED' });
   } catch (err) {
     if (err.httpStatus) return res.status(err.httpStatus).json({ error: err.message });
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
@@ -465,8 +458,7 @@ router.post('/:id/cancel', requireAuth, requireRole('COMMANDER', 'SYS_GENERAL'),
     await db.query('CALL sp_cancel_ticket(?, ?)', [ticketId, req.user.personnelId]);
     return res.json({ ok: true, status: 'CANCELLED' });
   } catch (err) {
-    const mapped = db.mapDbError(err);
-    return res.status(mapped.status).json({ error: mapped.message });
+    return db.handleDbError(err, req, res);
   }
 });
 
