@@ -25,14 +25,14 @@ mysql -u root < sql/seed.sql
 
 ### 2. Ön Yüz Derleme (React + Vite)
 ```bash
-cd frontend
+cd app/frontend
 npm install
 npm run build
 ```
 
 ### 3. Arka Uç Başlatma (Node.js + Express)
 ```bash
-cd backend
+cd app/backend
 cp .env.example .env
 npm install
 npm start
@@ -43,6 +43,6 @@ Uygulama varsayılan olarak `http://127.0.0.1:2345` adresinde çalışır.
 ### 4. Uçtan Uca Otomatik Testler
 ```bash
 mysql -u root < sql/schema.sql && mysql -u root < sql/seed.sql
-cd backend
+cd app/backend
 npm test
 ```

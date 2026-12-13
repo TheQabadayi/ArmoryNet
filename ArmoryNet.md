@@ -322,7 +322,6 @@ mysql -u root < sql/seed.sql
 Arka uç ve ön yüz kurulumu:
 
 ```bash
-cd frontend && npm install && npm run build
+cd app/frontend && npm install && npm run build
 cd ../backend && npm install && npm start
 ```
-s
