@@ -61,10 +61,6 @@ export default function LoginPage({ onLoginSuccess }) {
             <LanguageSwitcher />
           </div>
 
-          <p className="muted" style={{ fontSize: '0.85rem', lineHeight: 1.6 }}>
-            {t('login.intro')}
-          </p>
-
           <div>
             <div className="inline-row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
               <strong style={{ fontSize: '0.8rem', color: '#0f4c31', textTransform: 'uppercase', letterSpacing: '0.05em' }}>

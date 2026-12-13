@@ -110,7 +110,6 @@ export const TRANSLATIONS = {
 
     // Login Page
     'login.subtitle': 'Military Supply, 3D Hangar, Ammunition & Convoy Command',
-    'login.intro': 'Ready with 420 registered soldiers (digital military ID cards), 20 distinct Tanks, 18 distinct Aircraft (Three.js 3D inspect), and 10 Ammunition types. Click any of the 4 roles below for instant 1-click sign-in:',
     'login.quickTitle': '1-Click Quick Login (4 Roles)',
     'login.directBadge': 'Instant Sign-In',
     'login.signingIn': 'Signing in...',
@@ -504,7 +503,6 @@ export const TRANSLATIONS = {
 
     // Login Page
     'login.subtitle': 'Askeri İkmal, 3D Hangar, Mühimmat ve Sevkiyat Komutası',
-    'login.intro': '420 kayıtlı asker (dijital kimlik kartlı), 20 farklı Tank, 18 farklı Hava Aracı (Three.js 3D incelemeli) ve 10 Mühimmat grubuyla hazır sistem. Aşağıdaki 4 rolden birine tek tıkla doğrudan giriş yapabilirsiniz:',
     'login.quickTitle': 'Tek Tık Hızlı Giriş (Quick Login — 4 Rol)',
     'login.directBadge': 'Direkt Giriş',
     'login.signingIn': 'Giriş yapılıyor...',
