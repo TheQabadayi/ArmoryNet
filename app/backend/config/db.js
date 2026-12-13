@@ -3,6 +3,9 @@ const mysql = require('mysql2/promise');
 const { logDbError } = require('./logger');
 
 function buildSslConfig() {
+  if (String(process.env.DB_SSL || '').toLowerCase() === 'false') {
+    return undefined;
+  }
   const caPath = process.env.DB_SSL_CA || '/var/lib/mysql/ca.pem';
   const certPath = process.env.DB_SSL_CERT || '/var/lib/mysql/client-cert.pem';
   const keyPath = process.env.DB_SSL_KEY || '/var/lib/mysql/client-key.pem';
@@ -165,8 +168,28 @@ function handleDbError(err, req, res) {
   return res.status(mapped.status).json({ error: mapped.message });
 }
 
+async function nextDocumentNumber(conn, docType) {
+  const year = new Date().getFullYear();
+  await conn.execute(
+    `INSERT INTO DocumentSequences (DocType, SeqYear, LastNumber) VALUES (?, ?, 0)
+     ON DUPLICATE KEY UPDATE LastNumber = LastNumber`,
+    [docType, year]
+  );
+  const [rows] = await conn.execute(
+    'SELECT LastNumber FROM DocumentSequences WHERE DocType = ? AND SeqYear = ? FOR UPDATE',
+    [docType, year]
+  );
+  const next = Number(rows[0].LastNumber) + 1;
+  await conn.execute(
+    'UPDATE DocumentSequences SET LastNumber = ? WHERE DocType = ? AND SeqYear = ?',
+    [next, docType, year]
+  );
+  return `${docType}-${year}-${String(next).padStart(4, '0')}`;
+}
+
 module.exports = {
   pool,
+  nextDocumentNumber,
   query,
   withActor,
   withTransaction,

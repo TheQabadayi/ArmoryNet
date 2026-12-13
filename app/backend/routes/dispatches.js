@@ -105,9 +105,10 @@ router.post('/', requireAuth, requireRole('DISPATCHER'), async (req, res) => {
       return res.status(400).json({ error: 'Planlanan çıkış ve tahmini varış tarihleri zorunludur.' });
     }
 
-    const dispatchNumber = `DSP-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
+    let dispatchNumber;
 
     const result = await db.withTransaction(req.user.personnelId, async (conn) => {
+      dispatchNumber = await db.nextDocumentNumber(conn, 'DSP');
       const [ins] = await conn.execute(
         `INSERT INTO Dispatches
            (DispatchNumber, TicketID, OriginDepotID, DispatcherID, ConvoyCode, AssignedSoldiers, PlannedDeparture, ExpectedArrival)

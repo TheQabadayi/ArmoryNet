@@ -315,8 +315,8 @@ Tüm API uç noktaları sunucu tarafında oturum doğrulaması (`HttpOnly` cooki
 Veritabanı kurulumu:
 
 ```bash
-mysql -u root < sql/schema.sql
-mysql -u root < sql/seed.sql
+mysql -u root < sql/01_schema_ddl.sql
+mysql -u root < sql/02_data_seed.sql
 ```
 
 Arka uç ve ön yüz kurulumu:

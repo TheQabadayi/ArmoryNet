@@ -442,6 +442,15 @@ CREATE TABLE AuditLog (
         ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB;
 
+-- 12. BELGE NUMARA SAYACLARI (DocumentSequences)
+CREATE TABLE DocumentSequences (
+    DocType    ENUM('TCK', 'DSP') NOT NULL,
+    SeqYear    SMALLINT UNSIGNED  NOT NULL,
+    LastNumber INT UNSIGNED       NOT NULL DEFAULT 0,
+
+    PRIMARY KEY (DocType, SeqYear)
+) ENGINE=InnoDB;
+
 -- ============================================================================
 -- BOLUM 2: TURETILMIS GORUNUMLER (VIEWS)
 -- ============================================================================

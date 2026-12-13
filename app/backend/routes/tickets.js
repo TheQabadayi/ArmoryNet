@@ -124,9 +124,10 @@ router.post('/', requireAuth, requireRole('COMMANDER'), async (req, res) => {
       return res.status(400).json({ error: 'Talep en az 1, en fazla 25 envanter kalemi içermelidir.' });
     }
 
-    const ticketNumber = `TCK-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
+    let ticketNumber;
 
     const ticketId = await db.withTransaction(req.user.personnelId, async (conn) => {
+      ticketNumber = await db.nextDocumentNumber(conn, 'TCK');
       const [result] = await conn.execute(
         `INSERT INTO SupplyTickets
            (TicketNumber, RequestingUnitID, CommanderID, SoldierCount, Priority, RequiredByDate, Justification)

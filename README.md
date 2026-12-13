@@ -19,8 +19,8 @@ Ayrıntılı sistem mimarisi, ER diyagramı ve API referansı için [ArmoryNet.m
 
 ### 1. Veritabanı (MySQL 8.0)
 ```bash
-mysql -u root < sql/schema.sql
-mysql -u root < sql/seed.sql
+mysql -u root < sql/01_schema_ddl.sql
+mysql -u root < sql/02_data_seed.sql
 ```
 
 ### 2. Ön Yüz Derleme (React + Vite)
@@ -38,11 +38,23 @@ npm install
 npm start
 ```
 
+`.env` içinde `DB_USER` / `DB_PASSWORD` değerlerini kendi MySQL kullanıcınıza göre girin. Yerel kurulumda
+`HANDSHAKE_SSL_ERROR self-signed certificate` hatası alırsanız `.env` içinde `DB_SSL=false` yapın
+(Windows/macOS MySQL kurulumlarında sertifika `/var/lib/mysql/ca.pem` yolunda değildir).
+
 Uygulama varsayılan olarak `http://127.0.0.1:2345` adresinde çalışır.
 
-### 4. Uçtan Uca Otomatik Testler
+### 4. SQL Dosyaları (MySQL Workbench'te sırayla çalıştırılabilir)
+| Dosya | İçerik |
+| :--- | :--- |
+| `sql/01_schema_ddl.sql` | Tablolar, kısıtlar, view'lar, trigger'lar, stored procedure'ler (utf8mb4, InnoDB) |
+| `sql/02_data_seed.sql` | Örnek veri (birlikler, personel, 420 asker, envanter, talepler, sevkiyatlar) |
+| `sql/03_business_queries.sql` | İş/analitik sorguları (JOIN, GROUP BY, CTE, window functions) |
+| `sql/04_concurrency_demo.sql` | İki oturumla `SELECT ... FOR UPDATE` yarış koşulu demosu |
+
+### 5. Uçtan Uca Otomatik Testler
 ```bash
-mysql -u root < sql/schema.sql && mysql -u root < sql/seed.sql
+mysql -u root < sql/01_schema_ddl.sql && mysql -u root < sql/02_data_seed.sql
 cd app/backend
 npm test
 ```

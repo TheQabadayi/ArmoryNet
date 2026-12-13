@@ -696,3 +696,11 @@ UPDATE SupplyTickets
        DecidedAt = DATE_SUB(NOW(), INTERVAL 25 HOUR),
        RejectionReason = '155mm rezerv dagilimi gelecek donem harekat planina kaydirildi.'
  WHERE TicketID = 10;
+
+-- 8. BELGE NUMARA SAYACLARI (DocumentSequences)
+INSERT INTO DocumentSequences (DocType, SeqYear, LastNumber)
+SELECT 'TCK', 2026, COALESCE(MAX(CAST(SUBSTRING_INDEX(TicketNumber, '-', -1) AS UNSIGNED)), 0)
+  FROM SupplyTickets WHERE TicketNumber LIKE 'TCK-2026-%';
+INSERT INTO DocumentSequences (DocType, SeqYear, LastNumber)
+SELECT 'DSP', 2026, COALESCE(MAX(CAST(SUBSTRING_INDEX(DispatchNumber, '-', -1) AS UNSIGNED)), 0)
+  FROM Dispatches WHERE DispatchNumber LIKE 'DSP-2026-%';

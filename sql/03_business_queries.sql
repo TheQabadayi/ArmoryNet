@@ -75,3 +75,85 @@ SELECT
 FROM AuditLog l
 LEFT JOIN Personnel a ON a.PersonnelID = l.ChangedByID
 ORDER BY l.ChangedAt DESC;
+
+-- 9. Muhimmat Lotlari FEFO Sirasi ve Depo Payi
+SELECT
+    d.DepotCode,
+    i.ItemName,
+    s.LotNumber,
+    s.ExpiryDate,
+    s.QuantityOnHand,
+    ROW_NUMBER() OVER (PARTITION BY s.ItemID ORDER BY s.ExpiryDate) AS FefoOrder,
+    SUM(s.QuantityOnHand) OVER (PARTITION BY s.DepotID)              AS DepotTotal,
+    ROUND(100 * s.QuantityOnHand / SUM(s.QuantityOnHand) OVER (PARTITION BY s.DepotID), 1) AS PctOfDepot
+FROM Stocks s
+JOIN Items  i ON i.ItemID  = s.ItemID
+JOIN Depots d ON d.DepotID = s.DepotID
+WHERE i.Category = 'AMMUNITION'
+  AND s.IsQuarantined = FALSE
+ORDER BY i.ItemName, FefoOrder;
+
+-- 10. Birlik Bazinda Talep / Onay Orani ve Siralamasi
+WITH unit_demand AS (
+    SELECT
+        t.RequestingUnitID,
+        COUNT(DISTINCT t.TicketID)              AS TicketCount,
+        SUM(ti.QuantityRequested)               AS TotalRequested,
+        COALESCE(SUM(ti.QuantityApproved), 0)   AS TotalApproved
+    FROM SupplyTickets t
+    JOIN TicketItems ti ON ti.TicketID = t.TicketID
+    WHERE t.Status <> 'DRAFT'
+    GROUP BY t.RequestingUnitID
+)
+SELECT
+    u.UnitCode,
+    u.UnitName,
+    ud.TicketCount,
+    ud.TotalRequested,
+    ud.TotalApproved,
+    ROUND(100 * ud.TotalApproved / ud.TotalRequested, 1) AS ApprovalPct,
+    RANK() OVER (ORDER BY ud.TotalRequested DESC)        AS DemandRank
+FROM unit_demand ud
+JOIN Units u ON u.UnitID = ud.RequestingUnitID
+ORDER BY DemandRank;
+
+-- 11. Acik Taleplerin Kullanilabilir Stoga Orani (Riskli Kalemler)
+WITH open_demand AS (
+    SELECT ti.ItemID, SUM(ti.QuantityRequested) AS OpenRequested
+    FROM TicketItems ti
+    JOIN SupplyTickets t ON t.TicketID = ti.TicketID
+    WHERE t.Status IN ('PENDING', 'APPROVED')
+    GROUP BY ti.ItemID
+),
+available AS (
+    SELECT ItemID, SUM(GREATEST(Available, 0)) AS AvailableQty
+    FROM v_LotAvailability
+    WHERE IsQuarantined = FALSE
+    GROUP BY ItemID
+)
+SELECT
+    i.Category,
+    i.ItemName,
+    od.OpenRequested,
+    COALESCE(av.AvailableQty, 0)                     AS AvailableQty,
+    ROUND(100 * od.OpenRequested / NULLIF(COALESCE(av.AvailableQty, 0), 0), 1) AS DemandPctOfStock
+FROM open_demand od
+JOIN Items i          ON i.ItemID  = od.ItemID
+LEFT JOIN available av ON av.ItemID = od.ItemID
+GROUP BY i.Category, i.ItemName, od.OpenRequested, av.AvailableQty
+HAVING od.OpenRequested > 0.10 * COALESCE(av.AvailableQty, 0)
+ORDER BY DemandPctOfStock DESC;
+
+-- 12. Depo Bazinda Kumulatif Lot Girisi
+SELECT
+    d.DepotCode,
+    s.ReceivedDate,
+    i.ItemName,
+    s.ReceivedQuantity,
+    SUM(s.ReceivedQuantity) OVER (PARTITION BY s.DepotID ORDER BY s.ReceivedDate, s.StockID) AS RunningReceived,
+    DATEDIFF(s.ReceivedDate,
+             LAG(s.ReceivedDate) OVER (PARTITION BY s.DepotID ORDER BY s.ReceivedDate, s.StockID)) AS DaysSincePrevLot
+FROM Stocks s
+JOIN Depots d ON d.DepotID = s.DepotID
+JOIN Items  i ON i.ItemID  = s.ItemID
+ORDER BY d.DepotCode, s.ReceivedDate, s.StockID;
