@@ -1,0 +1,16 @@
+# Environment & Secrets (NEVER commit)
+.env
+backend/.env
+backend/data/credentials.json
+backend/data/.session_secret
+
+# Dependencies
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+
+# Build Outputs & Logs
+frontend/dist/
+*.log
+npm-debug.log*
+.DS_Store

@@ -1,0 +1,17 @@
+{
+  "name": "armorynet-backend",
+  "version": "2.0.0",
+  "description": "ArmoryNet Military Supply & Logistics Management REST API",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node tests/workflow.test.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "express-session": "^1.18.1",
+    "mysql2": "^3.11.4"
+  }
+}
