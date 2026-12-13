@@ -17,10 +17,31 @@ Ayrıntılı sistem mimarisi, ER diyagramı ve API referansı için [ArmoryNet.m
 
 ## Kurulum ve Çalıştırma
 
-### 1. Veritabanı (MySQL 8.0)
+### 1. Veritabanı (MySQL 8.0 · InnoDB)
+
+Projedeki **12 tablonun tamamı `ENGINE=InnoDB`** (`utf8mb4` / `utf8mb4_0900_ai_ci`) depolama motorunu kullanır; ACID transaction'lar, `READ COMMITTED` izolasyonu, `SELECT ... FOR UPDATE` satır kilitleme ve tüm `ON DELETE/UPDATE RESTRICT` yabancı anahtar kısıtları InnoDB tarafından sağlanır.
+
 ```bash
 mysql -u root < sql/01_schema_ddl.sql
 mysql -u root < sql/02_data_seed.sql
+```
+
+#### MySQL Bağlantı Bilgileri ve En Az Yetkili Uygulama Kullanıcısı
+
+| Parametre | Değer | Açıklama |
+| :--- | :--- | :--- |
+| `DB_HOST` | `127.0.0.1` | MySQL sunucu adresi |
+| `DB_PORT` | `3306` | Varsayılan MySQL portu |
+| `DB_NAME` | `armorynet` | Veritabanı şeması (`ENGINE=InnoDB`) |
+| `DB_USER` | `armorynet_app` | En az yetkili uygulama kullanıcısı (`DELETE`/`DROP` yok) |
+| `DB_PASSWORD` | `ArmoryNet2026!` | Yerel kurulum / demo parolası (`app/backend/.env` içinde tanımlanır; canlı ortamda değiştirin) |
+
+Yeni bir ortamda `armorynet_app` kullanıcısını oluşturmak için:
+
+```sql
+CREATE USER IF NOT EXISTS 'armorynet_app'@'127.0.0.1' IDENTIFIED BY 'ArmoryNet2026!';
+GRANT SELECT, INSERT, UPDATE, EXECUTE ON armorynet.* TO 'armorynet_app'@'127.0.0.1';
+FLUSH PRIVILEGES;
 ```
 
 ### 2. Ön Yüz Derleme (React + Vite)
@@ -44,7 +65,15 @@ npm start
 
 Uygulama varsayılan olarak `http://127.0.0.1:2345` adresinde çalışır.
 
-### 4. SQL Dosyaları (MySQL Workbench'te sırayla çalıştırılabilir)
+### 4. Canlı Teknik Dokümantasyon Sayfaları (TR & EN)
+
+| URL | İçerik |
+| :--- | :--- |
+| `/api-docs` | ReDoc REST API Dokümantasyonu (OpenAPI 3.0.3 — `?lang=tr` / `?lang=en`) |
+| `/erd-docs` | Mermaid.js ER Diyagramı (12 tablo) + 27 FK ilişki matrisi (`?lang=tr` / `?lang=en`) |
+| `/normalization-doc` | `0NF → 1NF → 2NF → 3NF → BCNF` adımları, 12 tablo analizi ve 5 View (`?lang=tr` / `?lang=en`) |
+
+### 5. SQL Dosyaları (MySQL Workbench'te sırayla çalıştırılabilir)
 | Dosya | İçerik |
 | :--- | :--- |
 | `sql/01_schema_ddl.sql` | Tablolar, kısıtlar, view'lar, trigger'lar, stored procedure'ler (utf8mb4, InnoDB) |
@@ -52,7 +81,7 @@ Uygulama varsayılan olarak `http://127.0.0.1:2345` adresinde çalışır.
 | `sql/03_business_queries.sql` | İş/analitik sorguları (JOIN, GROUP BY, CTE, window functions) |
 | `sql/04_concurrency_demo.sql` | İki oturumla `SELECT ... FOR UPDATE` yarış koşulu demosu |
 
-### 5. Uçtan Uca Otomatik Testler
+### 6. Uçtan Uca Otomatik Testler
 ```bash
 mysql -u root < sql/01_schema_ddl.sql && mysql -u root < sql/02_data_seed.sql
 cd app/backend
