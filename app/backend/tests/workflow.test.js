@@ -247,13 +247,13 @@ async function runTests() {
     const logs1451 = await general.request('GET', '/api/monitoring/db-errors?errno=1451');
     assert.strictEqual(logs1451.status, 200);
     const entry1451 = logs1451.data.logs.find(
-      (e) => (Number(e.errno) === 1451 || Number(e.errno) === 1217) && e.category === 'REFERENTIAL_INTEGRITY'
+      (e) => Number(e.errno) === 1451 && e.constraint === 'fk_units_commander'
     );
-    assert.ok(entry1451, 'Expected MySQL 1451/1217 entry in Winston logs');
+    assert.ok(entry1451, 'Expected literal MySQL 1451 entry with fk_units_commander in Winston logs');
     assert.strictEqual(entry1451.actor.role, 'SYS_GENERAL');
     assert.strictEqual(entry1451.request.method, 'PATCH');
     assert.strictEqual(entry1451.request.path, '/api/command/personnel/6');
-    assert.ok(entry1451.stack && entry1451.stack.length > 0, 'Expected stack trace in 1451/1217 Winston log');
+    assert.ok(entry1451.stack && entry1451.stack.length > 0, 'Expected stack trace in 1451 Winston log');
 
     const auditWithLogs = await general.request('GET', '/api/monitoring/audit');
     assert.strictEqual(auditWithLogs.status, 200);

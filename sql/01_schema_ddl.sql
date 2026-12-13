@@ -1376,4 +1376,23 @@ BEGIN
     COMMIT;
 END$$
 
+-- 4.3 sp_update_personnel: Personel guncelleme (fk_units_commander ihlalinde 1451 ER_ROW_IS_REFERENCED_2 doner)
+CREATE PROCEDURE sp_update_personnel(
+    IN p_personnel_id INT UNSIGNED,
+    IN p_rank_code    VARCHAR(10),
+    IN p_role         VARCHAR(20),
+    IN p_unit_id      INT UNSIGNED,
+    IN p_clearance    VARCHAR(20),
+    IN p_status       VARCHAR(20)
+)
+BEGIN
+    UPDATE Personnel
+       SET RankCode       = p_rank_code,
+           Role           = p_role,
+           UnitID         = p_unit_id,
+           ClearanceLevel = p_clearance,
+           Status         = p_status
+     WHERE PersonnelID    = p_personnel_id;
+END$$
+
 DELIMITER ;

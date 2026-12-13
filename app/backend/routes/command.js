@@ -151,12 +151,14 @@ router.patch('/personnel/:id', requireAuth, requireRole('SYS_GENERAL'), async (r
     const nextStatus = req.body.status && VALID_STATUSES.has(req.body.status) ? req.body.status : cur.Status;
 
     await db.withActor(req.user.personnelId, async (conn) => {
-      await conn.execute(
-        `UPDATE Personnel
-            SET RankCode = ?, Role = ?, UnitID = ?, ClearanceLevel = ?, Status = ?
-          WHERE PersonnelID = ?`,
-        [nextRank, nextRole, nextUnit, nextClearance, nextStatus, personnelId]
-      );
+      await conn.execute('CALL sp_update_personnel(?, ?, ?, ?, ?, ?)', [
+        personnelId,
+        nextRank,
+        nextRole,
+        nextUnit,
+        nextClearance,
+        nextStatus
+      ]);
     });
 
     if (nextStatus !== 'ACTIVE' || Number(nextUnit) !== Number(cur.UnitID)) {
