@@ -30,11 +30,16 @@ function methodAllowList(req, res, next) {
   next();
 }
 
+const DOCS_CSP_PATHS = ['/api-docs', '/erd-docs', '/normalization-doc'];
+
 function securityHeaders(req, res, next) {
-  res.setHeader(
-    'Content-Security-Policy',
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
-  );
+  const isDocsPage = DOCS_CSP_PATHS.some((p) => req.path === p || req.path.startsWith(`${p}/`));
+  // TODO(security): ReDoc (styled-components + search web worker) and Mermaid.js (SVG styles) require runtime style-src 'unsafe-inline' and worker-src blob: on static read-only documentation pages only; core app and /api/* keep strict style-src 'self'.
+  const csp = isDocsPage
+    ? "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    : "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+
+  res.setHeader('Content-Security-Policy', csp);
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'no-referrer');

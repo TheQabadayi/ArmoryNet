@@ -24,6 +24,7 @@ const commandRoutes = require('./routes/command');
 const ticketRoutes = require('./routes/tickets');
 const dispatchRoutes = require('./routes/dispatches');
 const monitoringRoutes = require('./routes/monitoring');
+const docsRoutes = require('./routes/docs');
 
 const app = express();
 const HOST = process.env.HOST || '127.0.0.1';
@@ -82,6 +83,8 @@ app.use('/api/monitoring', monitoringRoutes);
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'API uç noktası bulunamadı.' });
 });
+
+app.use(docsRoutes);
 
 const frontendDist = path.join(__dirname, '..', 'frontend', 'dist');
 if (fs.existsSync(frontendDist)) {

@@ -262,6 +262,37 @@ async function runTests() {
     assert.ok(fs.existsSync(DB_ERROR_LOG_FILE), 'Winston db-errors.log file must exist on disk');
     console.log('  [PASS] Winston 1062/1451 capture, JSON log file, and SYS_GENERAL visibility verified');
 
+    // 9. Bilingual Documentation URLs (/api-docs, /erd-docs, /normalization-doc) & Assets
+    for (const lang of ['tr', 'en']) {
+      const apiDocsRes = await fetch(`${baseUrl}/api-docs?lang=${lang}`);
+      assert.strictEqual(apiDocsRes.status, 200);
+      const apiDocsHtml = await apiDocsRes.text();
+      assert.ok(apiDocsHtml.includes('redoc-container') && apiDocsHtml.includes(`/docs-assets/redoc.standalone.js`));
+
+      const specRes = await fetch(`${baseUrl}/api-docs/openapi.json?lang=${lang}`);
+      assert.strictEqual(specRes.status, 200);
+      const spec = await specRes.json();
+      assert.strictEqual(spec.openapi, '3.0.3');
+      assert.ok(Object.keys(spec.paths).length >= 25, 'Expected full API path coverage in OpenAPI spec');
+
+      const erdRes = await fetch(`${baseUrl}/erd-docs?lang=${lang}`);
+      assert.strictEqual(erdRes.status, 200);
+      const erdHtml = await erdRes.text();
+      assert.ok(erdHtml.includes('erDiagram') && erdHtml.includes('DocumentSequences') && erdHtml.includes('fk_units_commander'));
+
+      const normRes = await fetch(`${baseUrl}/normalization-doc?lang=${lang}`);
+      assert.strictEqual(normRes.status, 200);
+      const normHtml = await normRes.text();
+      assert.ok(normHtml.includes('BCNF') && normHtml.includes('DocumentSequences') && normHtml.includes('v_LotAvailability'));
+    }
+    const redocAsset = await fetch(`${baseUrl}/docs-assets/redoc.standalone.js`, { method: 'HEAD' });
+    const mermaidAsset = await fetch(`${baseUrl}/docs-assets/mermaid.min.js`, { method: 'HEAD' });
+    const badAsset = await fetch(`${baseUrl}/docs-assets/package.json`);
+    assert.strictEqual(redocAsset.status, 200);
+    assert.strictEqual(mermaidAsset.status, 200);
+    assert.strictEqual(badAsset.status, 404);
+    console.log('  [PASS] Bilingual /api-docs (ReDoc), /erd-docs (Mermaid), /normalization-doc & static assets verified');
+
     console.log('\n[ALL TESTS PASSED]');
   } finally {
     server.close();
