@@ -301,6 +301,7 @@ export const TRANSLATIONS = {
     'cmd.listTitle': 'System Personnel Roster (4 Roles — {count})',
     'cmd.unitCmdBadge': 'Unit Commander',
     'cmd.msg.created': '{rank} {name} ({role}) registered successfully.',
+    'cmd.msg.unitUpdated': 'Unit updated for {name}.',
 
     // Dispatches Page (DISPATCHER & COMMANDER)
     'dsp.queueTitle': 'Distribution Queue — Approved Orders Awaiting Dispatch ({count})',
@@ -710,6 +711,7 @@ export const TRANSLATIONS = {
     'cmd.listTitle': 'Sistem Personeli (4 Rol — {count} Kayıt)',
     'cmd.unitCmdBadge': 'Birlik Komutanı',
     'cmd.msg.created': '{rank} {name} ({role}) başarıyla kaydedildi.',
+    'cmd.msg.unitUpdated': '{name} için birlik güncellendi.',
 
     // Dispatches Page
     'dsp.queueTitle': 'Dağıtım Listesi — Gönderim Bekleyen Onaylı Emirler ({count})',

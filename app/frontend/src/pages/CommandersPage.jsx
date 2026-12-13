@@ -84,6 +84,21 @@ export default function CommandersPage() {
     }
   }
 
+  async function handleUnitChange(person, unitId) {
+    setAlert(null);
+    try {
+      await apiRequest(`/command/personnel/${person.PersonnelID}`, {
+        method: 'PATCH',
+        body: { unitId: Number(unitId) }
+      });
+      setAlert({ type: 'success', message: t('cmd.msg.unitUpdated', { name: `${person.FirstName} ${person.LastName}` }) });
+      loadAll();
+    } catch (err) {
+      setAlert({ type: 'error', message: err.message });
+      loadAll();
+    }
+  }
+
   return (
     <div>
       <AlertBanner alert={alert} onClose={() => setAlert(null)} />
@@ -183,7 +198,20 @@ export default function CommandersPage() {
                     {Boolean(p.IsAssignedCommander) && <span style={{ marginLeft: 6 }}><Badge tone="green">{t('cmd.unitCmdBadge')}</Badge></span>}
                   </td>
                   <td><Badge tone={p.Role === 'SYS_GENERAL' ? 'warn' : p.Role === 'COMMANDER' ? 'green' : 'info'}>{t(`role.${p.Role}`)}</Badge></td>
-                  <td>{p.UnitCode} — {p.UnitName}</td>
+                  <td>
+                    <select
+                      className="form-control"
+                      style={{ padding: '4px 8px', minWidth: 210 }}
+                      value={p.UnitID}
+                      onChange={(e) => handleUnitChange(p, e.target.value)}
+                    >
+                      {units.map((u) => (
+                        <option key={u.UnitID} value={u.UnitID}>
+                          {u.UnitCode} — {u.UnitName}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
                   <td>{p.ClearanceLevel}</td>
                   <td><StatusBadge status={p.Status} /></td>
                   <td>
