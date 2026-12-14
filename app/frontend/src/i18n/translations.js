@@ -301,8 +301,15 @@ export const TRANSLATIONS = {
     'cmd.btn.create': 'Create Registration',
     'cmd.listTitle': 'System Personnel Roster (4 Roles — {count})',
     'cmd.unitCmdBadge': 'Unit Commander',
+    'cmd.btn.transfer': 'Transfer Command',
+    'cmd.modal.transferTitle': 'Transfer Unit Command — {unit}',
+    'cmd.modal.currentCmd': 'Current Commander',
+    'cmd.modal.newCmd': 'New Unit Commander (Same Unit)',
+    'cmd.modal.unassign': '— Leave Unassigned (Release Current Commander) —',
+    'cmd.btn.confirmTransfer': 'Confirm Transfer',
     'cmd.msg.created': '{rank} {name} ({role}) registered successfully.',
     'cmd.msg.unitUpdated': 'Unit updated for {name}.',
+    'cmd.msg.transferred': 'Unit command for {unit} updated successfully.',
 
     // Dispatches Page (DISPATCHER & COMMANDER)
     'dsp.queueTitle': 'Distribution Queue — Approved Orders Awaiting Dispatch ({count})',
@@ -714,8 +721,15 @@ export const TRANSLATIONS = {
     'cmd.btn.create': 'Kaydı Oluştur',
     'cmd.listTitle': 'Sistem Personeli (4 Rol — {count} Kayıt)',
     'cmd.unitCmdBadge': 'Birlik Komutanı',
+    'cmd.btn.transfer': 'Komutanlığı Devret',
+    'cmd.modal.transferTitle': 'Birlik Komutanlığı Devri — {unit}',
+    'cmd.modal.currentCmd': 'Mevcut Komutan',
+    'cmd.modal.newCmd': 'Yeni Birlik Komutanı (Aynı Birlik)',
+    'cmd.modal.unassign': '— Atamasız Bırak (Mevcut Komutanı Boşa Çıkar) —',
+    'cmd.btn.confirmTransfer': 'Devri Onayla',
     'cmd.msg.created': '{rank} {name} ({role}) başarıyla kaydedildi.',
     'cmd.msg.unitUpdated': '{name} için birlik güncellendi.',
+    'cmd.msg.transferred': '{unit} birliğinin komutanlığı devredildi.',
 
     // Dispatches Page
     'dsp.queueTitle': 'Dağıtım Listesi — Gönderim Bekleyen Onaylı Emirler ({count})',

@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { apiRequest } from '../api/client';
 import { useI18n } from '../i18n/I18nContext';
-import { AlertBanner, Badge, StatusBadge } from '../components/UI';
+import { AlertBanner, Badge, Modal, StatusBadge } from '../components/UI';
 
 export default function CommandersPage() {
   const { t } = useI18n();
   const [units, setUnits] = useState([]);
   const [personnel, setPersonnel] = useState([]);
   const [alert, setAlert] = useState(null);
+  const [transferTarget, setTransferTarget] = useState(null);
+  const [newCommanderId, setNewCommanderId] = useState('');
   const [form, setForm] = useState({
     serviceNumber: '',
     firstName: '',
@@ -96,6 +98,39 @@ export default function CommandersPage() {
     } catch (err) {
       setAlert({ type: 'error', message: err.message });
       loadAll();
+    }
+  }
+
+  function openTransferModal(person) {
+    const candidates = personnel.filter(
+      (x) =>
+        Number(x.UnitID) === Number(person.UnitID) &&
+        Number(x.PersonnelID) !== Number(person.PersonnelID) &&
+        x.Status === 'ACTIVE' &&
+        ['COMMANDER', 'SYS_GENERAL'].includes(x.Role)
+    );
+    setTransferTarget({ person, candidates });
+    setNewCommanderId(candidates.length ? String(candidates[0].PersonnelID) : '');
+  }
+
+  async function handleTransferSubmit(e) {
+    e.preventDefault();
+    if (!transferTarget) return;
+    setAlert(null);
+    const { person } = transferTarget;
+    try {
+      await apiRequest(`/command/units/${person.UnitID}/commander`, {
+        method: 'PATCH',
+        body: { commanderId: newCommanderId ? Number(newCommanderId) : null }
+      });
+      setAlert({
+        type: 'success',
+        message: t('cmd.msg.transferred', { unit: `${person.UnitCode} — ${person.UnitName}` })
+      });
+      setTransferTarget(null);
+      loadAll();
+    } catch (err) {
+      setAlert({ type: 'error', message: err.message });
     }
   }
 
@@ -195,7 +230,14 @@ export default function CommandersPage() {
                   <td><code>{p.ServiceNumber}</code></td>
                   <td>
                     <strong>{p.RankCode} {p.FirstName} {p.LastName}</strong>
-                    {Boolean(p.IsAssignedCommander) && <span style={{ marginLeft: 6 }}><Badge tone="green">{t('cmd.unitCmdBadge')}</Badge></span>}
+                    {Boolean(p.IsAssignedCommander) && (
+                      <div className="inline-row" style={{ marginTop: 4 }}>
+                        <Badge tone="green">{t('cmd.unitCmdBadge')}</Badge>
+                        <button type="button" className="btn btn-sm btn-warn" onClick={() => openTransferModal(p)}>
+                          {t('cmd.btn.transfer')}
+                        </button>
+                      </div>
+                    )}
                   </td>
                   <td><Badge tone={p.Role === 'SYS_GENERAL' ? 'warn' : p.Role === 'COMMANDER' ? 'green' : 'info'}>{t(`role.${p.Role}`)}</Badge></td>
                   <td>
@@ -227,6 +269,46 @@ export default function CommandersPage() {
           </table>
         </div>
       </div>
+
+      <Modal
+        open={Boolean(transferTarget)}
+        title={
+          transferTarget
+            ? t('cmd.modal.transferTitle', { unit: `${transferTarget.person.UnitCode} — ${transferTarget.person.UnitName}` })
+            : ''
+        }
+        onClose={() => setTransferTarget(null)}
+        footer={
+          <>
+            <button type="button" className="btn" onClick={() => setTransferTarget(null)}>{t('common.close')}</button>
+            <button type="submit" form="transfer-command-form" className="btn btn-primary">{t('cmd.btn.confirmTransfer')}</button>
+          </>
+        }
+      >
+        {transferTarget && (
+          <form id="transfer-command-form" onSubmit={handleTransferSubmit}>
+            <div className="form-group" style={{ marginBottom: 12 }}>
+              <label>{t('cmd.modal.currentCmd')}</label>
+              <input
+                className="form-control"
+                value={`${transferTarget.person.RankCode} ${transferTarget.person.FirstName} ${transferTarget.person.LastName} (${transferTarget.person.ServiceNumber})`}
+                disabled
+              />
+            </div>
+            <div className="form-group">
+              <label>{t('cmd.modal.newCmd')}</label>
+              <select className="form-control" value={newCommanderId} onChange={(e) => setNewCommanderId(e.target.value)}>
+                <option value="">{t('cmd.modal.unassign')}</option>
+                {transferTarget.candidates.map((c) => (
+                  <option key={c.PersonnelID} value={c.PersonnelID}>
+                    {c.RankCode} {c.FirstName} {c.LastName} ({c.ServiceNumber} · {c.Role})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   );
 }
