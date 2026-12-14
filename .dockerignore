@@ -1,0 +1,8 @@
+.git
+**/node_modules
+app/frontend/dist
+app/backend/logs
+app/backend/.env
+app/backend/data/credentials.json
+app/backend/data/.session_secret
+*.log

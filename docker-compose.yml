@@ -1,0 +1,51 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: armorynet-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: RootPassword2026!
+    ports:
+      - "3306:3306"
+    volumes:
+      - armorynet_mysql_data:/var/lib/mysql
+      - ./sql/01_schema_ddl.sql:/docker-entrypoint-initdb.d/01_schema_ddl.sql:ro
+      - ./sql/02_data_seed.sql:/docker-entrypoint-initdb.d/02_data_seed.sql:ro
+      - ./docker/mysql-init/03_app_user.sql:/docker-entrypoint-initdb.d/03_app_user.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pRootPassword2026!"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: armorynet-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "2345:2345"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 2345
+      NODE_ENV: production
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: armorynet_app
+      DB_PASSWORD: ArmoryNet2026!
+      DB_NAME: armorynet
+      DB_SSL: "false"
+      SESSION_SECRET: 4f8b9c2e1a7d6f0b3e5c8a1d9f2b4e7c6a0d3f5b8e1c4a7d9f2b5e8c0a3d6f9b
+      CORS_ORIGIN: http://127.0.0.1:2345,http://localhost:2345
+    volumes:
+      - armorynet_app_data:/app/backend/data
+      - armorynet_app_logs:/app/backend/logs
+
+volumes:
+  armorynet_mysql_data:
+  armorynet_app_data:
+  armorynet_app_logs:
