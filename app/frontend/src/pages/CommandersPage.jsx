@@ -102,13 +102,19 @@ export default function CommandersPage() {
   }
 
   function openTransferModal(person) {
-    const candidates = personnel.filter(
-      (x) =>
-        Number(x.UnitID) === Number(person.UnitID) &&
-        Number(x.PersonnelID) !== Number(person.PersonnelID) &&
-        x.Status === 'ACTIVE' &&
-        ['COMMANDER', 'SYS_GENERAL'].includes(x.Role)
-    );
+    const candidates = personnel
+      .filter(
+        (x) =>
+          Number(x.PersonnelID) !== Number(person.PersonnelID) &&
+          !Boolean(x.IsAssignedCommander) &&
+          x.Status === 'ACTIVE' &&
+          ['COMMANDER', 'SYS_GENERAL'].includes(x.Role)
+      )
+      .sort((a, b) => {
+        const aSame = Number(a.UnitID) === Number(person.UnitID) ? 0 : 1;
+        const bSame = Number(b.UnitID) === Number(person.UnitID) ? 0 : 1;
+        return aSame - bSame || Number(a.PersonnelID) - Number(b.PersonnelID);
+      });
     setTransferTarget({ person, candidates });
     setNewCommanderId(candidates.length ? String(candidates[0].PersonnelID) : '');
   }
@@ -301,7 +307,7 @@ export default function CommandersPage() {
                 <option value="">{t('cmd.modal.unassign')}</option>
                 {transferTarget.candidates.map((c) => (
                   <option key={c.PersonnelID} value={c.PersonnelID}>
-                    {c.RankCode} {c.FirstName} {c.LastName} ({c.ServiceNumber} · {c.Role})
+                    {c.RankCode} {c.FirstName} {c.LastName} ({c.ServiceNumber} · {c.UnitCode} · {c.Role})
                   </option>
                 ))}
               </select>

@@ -187,6 +187,36 @@ router.patch('/units/:id/commander', requireAuth, requireRole('SYS_GENERAL'), as
         e.httpStatus = 404;
         throw e;
       }
+
+      if (commanderId !== null) {
+        const [candRows] = await conn.execute(
+          'SELECT PersonnelID, RankCode, Role, UnitID, ClearanceLevel, Status FROM Personnel WHERE PersonnelID = ? FOR UPDATE',
+          [commanderId]
+        );
+        if (!candRows.length) {
+          const e = new Error('Atanacak komutan bulunamadı.');
+          e.httpStatus = 404;
+          throw e;
+        }
+        const cand = candRows[0];
+        if (cand.Status !== 'ACTIVE' || !['COMMANDER', 'SYS_GENERAL'].includes(cand.Role)) {
+          const e = new Error('Yalnızca aktif COMMANDER veya SYS_GENERAL birlik komutanı olarak atanabilir.');
+          e.httpStatus = 400;
+          throw e;
+        }
+        if (Number(cand.UnitID) !== unitId) {
+          await conn.execute('CALL sp_update_personnel(?, ?, ?, ?, ?, ?)', [
+            commanderId,
+            cand.RankCode,
+            cand.Role,
+            unitId,
+            cand.ClearanceLevel,
+            cand.Status
+          ]);
+          invalidateAllUserSessions(commanderId, req.sessionStore);
+        }
+      }
+
       await conn.execute('UPDATE Units SET CommanderID = ? WHERE UnitID = ?', [commanderId, unitId]);
       await conn.execute(
         `INSERT INTO AuditLog (EntityType, EntityID, FieldName, OldValue, NewValue, ChangedByID)
