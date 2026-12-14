@@ -20,6 +20,7 @@ const ALLOWED_ASSETS = {
   'docs.css': { file: path.join(ASSETS_DIR, 'docs.css'), type: 'text/css; charset=utf-8' },
   'api-docs.js': { file: path.join(ASSETS_DIR, 'api-docs.js'), type: 'application/javascript; charset=utf-8' },
   'erd-docs.js': { file: path.join(ASSETS_DIR, 'erd-docs.js'), type: 'application/javascript; charset=utf-8' },
+  'docs-export.js': { file: path.join(ASSETS_DIR, 'docs-export.js'), type: 'application/javascript; charset=utf-8' },
   'redoc.standalone.js': {
     file: path.join(NODE_MODULES_DIR, 'redoc', 'bundles', 'redoc.standalone.js'),
     type: 'application/javascript; charset=utf-8'
@@ -69,6 +70,8 @@ function renderTopbar(activePath, lang) {
     </a>
     <nav class="docs-nav">${navHtml}</nav>
     <div class="docs-controls">
+      <button type="button" class="export-btn" id="export-html-btn" data-page="${escapeHtml(activePath)}" data-lang="${escapeHtml(lang)}">${escapeHtml(T(lang, 'HTML İndir', 'Download HTML'))}</button>
+      <button type="button" class="export-btn export-btn-pdf" id="export-pdf-btn" data-page="${escapeHtml(activePath)}" data-lang="${escapeHtml(lang)}">${escapeHtml(T(lang, 'PDF İndir', 'Download PDF'))}</button>
       <div class="lang-switch" role="group" aria-label="Language">
         <a class="lang-btn${lang === 'tr' ? ' active' : ''}" href="${escapeHtml(activePath)}?lang=tr">TR</a>
         <a class="lang-btn${lang === 'en' ? ' active' : ''}" href="${escapeHtml(activePath)}?lang=en">EN</a>
@@ -79,7 +82,8 @@ function renderTopbar(activePath, lang) {
 }
 
 function renderShell({ title, lang, activePath, bodyHtml, scripts = [] }) {
-  const scriptTags = scripts
+  const allScripts = [...scripts, '/docs-assets/docs-export.js'];
+  const scriptTags = allScripts
     .map((src) => `<script src="${escapeHtml(src)}" defer></script>`)
     .join('\n  ');
 
