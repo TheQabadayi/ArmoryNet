@@ -44,6 +44,7 @@ export const TRANSLATIONS = {
     'status.IN_TRANSIT': 'In Transit',
     'status.DELIVERED': 'Delivered',
     'status.CANCELLED': 'Cancelled',
+    'status.RECALLED': 'Recalled to Depot',
     'status.ACTIVE': 'Active',
     'status.DEPLOYED': 'Deployed',
     'status.ON_LEAVE': 'On Leave',
@@ -321,6 +322,7 @@ export const TRANSLATIONS = {
     'dsp.btn.dispatch': 'Dispatch Now',
     'dsp.btn.transit': 'Mark In Transit',
     'dsp.btn.deliver': 'Confirm Delivery',
+    'dsp.btn.recall': 'Recall to Inventory',
     'dsp.emptyList': 'No convoy dispatches found.',
     'dsp.modalTitle': 'Convoy Dispatch — {ticket} ({depot})',
     'dsp.field.convoyCode': 'Convoy Code',
@@ -335,6 +337,7 @@ export const TRANSLATIONS = {
     'dsp.msg.transit': '{num} marked IN TRANSIT.',
     'dsp.msg.delivered': '{num} delivery confirmed.',
     'dsp.msg.cancelled': '{num} cancelled.',
+    'dsp.msg.recalled': '{num} recalled to depot and stock restored to inventory.',
 
     // Monitoring Page (SYS_GENERAL)
     'mon.loading': 'Loading central monitoring data...',
@@ -454,6 +457,7 @@ export const TRANSLATIONS = {
     'status.IN_TRANSIT': 'Yolda',
     'status.DELIVERED': 'Teslim Edildi',
     'status.CANCELLED': 'İptal Edildi',
+    'status.RECALLED': 'Depoya Geri Çağrıldı',
     'status.ACTIVE': 'Aktif',
     'status.DEPLOYED': 'Görevde',
     'status.ON_LEAVE': 'İzinli',
@@ -731,6 +735,7 @@ export const TRANSLATIONS = {
     'dsp.btn.dispatch': 'Çıkış Yap',
     'dsp.btn.transit': 'Yola Çıktı',
     'dsp.btn.deliver': 'Teslimatı Onayla',
+    'dsp.btn.recall': 'Geri Çağır (Envantere Al)',
     'dsp.emptyList': 'Henüz sevkiyat kaydı bulunmuyor.',
     'dsp.modalTitle': 'Konvoy Gönderimi — {ticket} ({depot})',
     'dsp.field.convoyCode': 'Konvoy Kodu',
@@ -745,6 +750,7 @@ export const TRANSLATIONS = {
     'dsp.msg.transit': '{num} yolda (IN_TRANSIT) olarak işaretlendi.',
     'dsp.msg.delivered': '{num} teslimatı onaylandı.',
     'dsp.msg.cancelled': '{num} iptal edildi.',
+    'dsp.msg.recalled': '{num} depoya geri çağrıldı ve stok envantere geri eklendi.',
 
     // Monitoring Page
     'mon.loading': 'Merkezi izleme verileri yükleniyor...',

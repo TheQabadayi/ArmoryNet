@@ -246,6 +246,11 @@ export default function DispatchesPage({ user }) {
                           {t('dsp.btn.deliver')}
                         </button>
                       )}
+                      {isDispatcher && ['DISPATCHED', 'IN_TRANSIT'].includes(d.Status) && (
+                        <button type="button" className="btn btn-sm btn-danger" onClick={() => runAction(d.DispatchID, 'recall', t('dsp.msg.recalled', { num: d.DispatchNumber }))}>
+                          {t('dsp.btn.recall')}
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

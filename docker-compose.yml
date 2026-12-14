@@ -4,7 +4,7 @@ services:
     container_name: armorynet-mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: RootPassword2026!
+      MYSQL_ROOT_PASSWORD: ArmoryNet2026!
     ports:
       - "3306:3306"
     volumes:
@@ -13,7 +13,7 @@ services:
       - ./sql/02_data_seed.sql:/docker-entrypoint-initdb.d/02_data_seed.sql:ro
       - ./docker/mysql-init/03_app_user.sql:/docker-entrypoint-initdb.d/03_app_user.sql:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pRootPassword2026!"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pArmoryNet2026!"]
       interval: 5s
       timeout: 5s
       retries: 20

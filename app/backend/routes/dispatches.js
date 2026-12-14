@@ -285,4 +285,34 @@ router.post('/:id/cancel', requireAuth, requireRole('DISPATCHER'), async (req, r
   }
 });
 
+// POST /api/dispatches/:id/recall — Recall DISPATCHED/IN_TRANSIT convoy back to depot and restore stock (DISPATCHER only)
+router.post('/:id/recall', requireAuth, requireRole('DISPATCHER'), async (req, res) => {
+  try {
+    const dispatchId = Number(req.params.id);
+    if (!Number.isInteger(dispatchId) || dispatchId <= 0) {
+      return res.status(400).json({ error: 'Geçersiz sevkiyat ID.' });
+    }
+
+    await db.withTransaction(req.user.personnelId, async (conn) => {
+      const [rows] = await conn.execute('SELECT Status FROM Dispatches WHERE DispatchID = ? FOR UPDATE', [dispatchId]);
+      if (!rows.length) {
+        const e = new Error('Sevkiyat kaydı bulunamadı.');
+        e.httpStatus = 404;
+        throw e;
+      }
+      if (!['DISPATCHED', 'IN_TRANSIT'].includes(rows[0].Status)) {
+        const e = new Error('Yalnızca DISPATCHED veya IN_TRANSIT durumundaki sevkiyatlar geri çağrılabilir.');
+        e.httpStatus = 400;
+        throw e;
+      }
+      await conn.execute("UPDATE Dispatches SET Status = 'RECALLED' WHERE DispatchID = ?", [dispatchId]);
+    });
+
+    return res.json({ ok: true, status: 'RECALLED' });
+  } catch (err) {
+    if (err.httpStatus) return res.status(err.httpStatus).json({ error: err.message });
+    return db.handleDbError(err, req, res);
+  }
+});
+
 module.exports = router;

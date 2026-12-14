@@ -325,7 +325,7 @@ CREATE TABLE Dispatches (
     DispatcherID     INT UNSIGNED NOT NULL,
     ConvoyCode       VARCHAR(30)  NOT NULL,
     AssignedSoldiers INT UNSIGNED NOT NULL DEFAULT 0,
-    Status           ENUM('PLANNED', 'DISPATCHED', 'IN_TRANSIT', 'DELIVERED', 'CANCELLED') NOT NULL DEFAULT 'PLANNED',
+    Status           ENUM('PLANNED', 'DISPATCHED', 'IN_TRANSIT', 'DELIVERED', 'CANCELLED', 'RECALLED') NOT NULL DEFAULT 'PLANNED',
     PlannedDeparture DATETIME     NOT NULL,
     ExpectedArrival  DATETIME     NOT NULL,
     DispatchedAt     DATETIME     NULL,
@@ -355,7 +355,7 @@ CREATE TABLE Dispatches (
 
     CONSTRAINT ck_dsp_eta CHECK (ExpectedArrival > PlannedDeparture),
     CONSTRAINT ck_dsp_disp_state CHECK (
-        (Status IN ('DISPATCHED', 'IN_TRANSIT', 'DELIVERED') AND DispatchedAt IS NOT NULL)
+        (Status IN ('DISPATCHED', 'IN_TRANSIT', 'DELIVERED', 'RECALLED') AND DispatchedAt IS NOT NULL)
         OR (Status IN ('PLANNED', 'CANCELLED') AND DispatchedAt IS NULL)
     ),
     CONSTRAINT ck_dsp_del_pair CHECK (
@@ -851,8 +851,8 @@ BEGIN
             (OLD.Status = 'DRAFT'      AND NEW.Status IN ('PENDING', 'CANCELLED')) OR
             (OLD.Status = 'PENDING'    AND NEW.Status IN ('APPROVED', 'REJECTED', 'CANCELLED')) OR
             (OLD.Status = 'APPROVED'   AND NEW.Status IN ('DISPATCHED', 'DELIVERED', 'CANCELLED')) OR
-            (OLD.Status = 'DISPATCHED' AND NEW.Status IN ('IN_TRANSIT', 'DELIVERED')) OR
-            (OLD.Status = 'IN_TRANSIT' AND NEW.Status = 'DELIVERED')
+            (OLD.Status = 'DISPATCHED' AND NEW.Status IN ('IN_TRANSIT', 'DELIVERED', 'CANCELLED')) OR
+            (OLD.Status = 'IN_TRANSIT' AND NEW.Status IN ('DELIVERED', 'CANCELLED'))
         ) THEN
             SIGNAL SQLSTATE '45000'
                 SET MESSAGE_TEXT = 'Gecersiz tedarik talebi durum gecisi.';
@@ -1051,16 +1051,16 @@ BEGIN
     DECLARE v_rec_unit_id INT UNSIGNED;
     DECLARE v_rec_status  VARCHAR(20);
 
-    IF OLD.Status IN ('DELIVERED', 'CANCELLED') THEN
+    IF OLD.Status IN ('DELIVERED', 'CANCELLED', 'RECALLED') THEN
         SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Teslim edilmis veya iptal edilmis sevkiyatlar degistirilemez.';
+            SET MESSAGE_TEXT = 'Teslim edilmis, iptal edilmis veya geri cagrilmis sevkiyatlar degistirilemez.';
     END IF;
 
     IF OLD.Status <> NEW.Status THEN
         IF NOT (
             (OLD.Status = 'PLANNED'    AND NEW.Status IN ('DISPATCHED', 'CANCELLED')) OR
-            (OLD.Status = 'DISPATCHED' AND NEW.Status IN ('IN_TRANSIT', 'DELIVERED')) OR
-            (OLD.Status = 'IN_TRANSIT' AND NEW.Status = 'DELIVERED')
+            (OLD.Status = 'DISPATCHED' AND NEW.Status IN ('IN_TRANSIT', 'DELIVERED', 'RECALLED')) OR
+            (OLD.Status = 'IN_TRANSIT' AND NEW.Status IN ('DELIVERED', 'RECALLED'))
         ) THEN
             SIGNAL SQLSTATE '45000'
                 SET MESSAGE_TEXT = 'Gecersiz sevkiyat durum gecisi.';
@@ -1118,6 +1118,7 @@ FOR EACH ROW
 BEGIN
     DECLARE v_total_approved  BIGINT UNSIGNED;
     DECLARE v_total_delivered BIGINT UNSIGNED;
+    DECLARE v_active_dsp_cnt  INT DEFAULT 0;
 
     IF OLD.Status = 'PLANNED' AND NEW.Status = 'DISPATCHED' THEN
         UPDATE Stocks s
@@ -1161,6 +1162,39 @@ BEGIN
             UPDATE SupplyTickets
                SET Status = 'DELIVERED'
              WHERE TicketID = NEW.TicketID
+               AND Status IN ('APPROVED', 'DISPATCHED', 'IN_TRANSIT');
+        END IF;
+    END IF;
+
+    IF OLD.Status IN ('DISPATCHED', 'IN_TRANSIT') AND NEW.Status = 'RECALLED' THEN
+        UPDATE Stocks s
+        JOIN (
+            SELECT StockID, SUM(Quantity) AS QtyToRestore
+              FROM Allocations
+             WHERE DispatchID = NEW.DispatchID
+               AND ReleasedAt IS NULL
+             GROUP BY StockID
+        ) d ON d.StockID = s.StockID
+        SET s.QuantityOnHand = s.QuantityOnHand + d.QtyToRestore;
+
+        UPDATE Allocations
+           SET DispatchID   = NULL,
+               ReleasedAt   = NOW(),
+               ReleasedByID = COALESCE(@current_actor_id, NEW.DispatcherID)
+         WHERE DispatchID   = NEW.DispatchID
+           AND ReleasedAt IS NULL;
+
+        SELECT COUNT(*) INTO v_active_dsp_cnt
+          FROM Dispatches
+         WHERE TicketID = NEW.TicketID
+           AND Status IN ('PLANNED', 'DISPATCHED', 'IN_TRANSIT', 'DELIVERED');
+
+        IF v_active_dsp_cnt = 0 THEN
+            UPDATE SupplyTickets
+               SET Status        = 'CANCELLED',
+                   CancelledByID = COALESCE(@current_actor_id, NEW.DispatcherID),
+                   CancelledAt   = NOW()
+             WHERE TicketID      = NEW.TicketID
                AND Status IN ('APPROVED', 'DISPATCHED', 'IN_TRANSIT');
         END IF;
     END IF;

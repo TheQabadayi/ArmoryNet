@@ -17,6 +17,7 @@ export function StatusBadge({ status }) {
     IN_TRANSIT: 'warn',
     DELIVERED: 'green',
     CANCELLED: 'gray',
+    RECALLED: 'danger',
     ACTIVE: 'green',
     DEPLOYED: 'info',
     ON_LEAVE: 'warn',
